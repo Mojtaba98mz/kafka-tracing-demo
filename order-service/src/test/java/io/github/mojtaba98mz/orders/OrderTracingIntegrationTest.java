@@ -62,7 +62,10 @@ class OrderTracingIntegrationTest {
         // The Kafka record carries the trace to the next service in a W3C traceparent header.
         ConsumerRecord<String, String> record = consume(response.orderId());
         Header traceparent = record.headers().lastHeader("traceparent");
-        assertThat(traceparent).isNotNull();
+        assertThat(traceparent)
+                .as("traceparent header; record headers were %s",
+                        java.util.Arrays.stream(record.headers().toArray()).map(Header::key).toList())
+                .isNotNull();
         assertThat(new String(traceparent.value(), StandardCharsets.UTF_8))
                 .startsWith("00-" + response.traceId() + "-");
     }
