@@ -45,11 +45,11 @@ Every log line on the way carries the same trace id, so logs and traces join up.
 |---|---|---|
 | HTTP in | — | Spring Boot's server observation |
 | Thread pool / `@Async` | The worker thread has no trace context → an orphaned new trace | `ContextPropagatingTaskDecorator` bean, applied by Boot to its executor |
-| Kafka producer | No header written → consumer starts a new trace | `spring.kafka.template.observation-enabled=true` writes W3C `traceparent` |
+| Kafka producer | No header written → consumer starts a new trace | `KafkaTemplate.setObservationEnabled(true)` writes W3C `traceparent` |
 | Kafka consumer | Header ignored | `spring.kafka.listener.observation-enabled=true` continues the trace |
 | Custom work | Invisible inside a span | `Observation.createNotStarted(...).observe(...)` for named child spans |
 
-All of this is configuration and one bean — no tracing code in the business logic beyond naming the spans
+All of this is configuration and two beans — no tracing code in the business logic beyond naming the spans
 that matter.
 
 ## Tests
@@ -61,6 +61,10 @@ that matter.
 
 The fulfillment test uses a plain Kafka producer with no tracing at all — the header is the only link,
 which is exactly the contract between two independently deployed services.
+
+One trap worth knowing: Spring Boot switches trace propagation off in `@SpringBootTest` by default, so the IDs
+look fine in logs while no `traceparent` header is ever written. Both tests opt back in with
+`@AutoConfigureObservability(metrics = false)`.
 
 ## Running it
 
